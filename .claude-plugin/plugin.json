@@ -1,0 +1,32 @@
+{
+  "name": "finance-plugin",
+  "displayName": "Finance",
+  "version": "0.4.0",
+  "description": "Household finance for Israeli bank and card exports on your own server: import statements, track where the money went, follow investments and insurance, share reports, one key per person, separate spaces for other households. Includes a setup skill for joining a server or running your own on any host.",
+  "author": {
+    "name": "RafaelAbb"
+  },
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "keywords": [
+    "finance",
+    "budget",
+    "israel",
+    "household",
+    "mcp"
+  ],
+  "userConfig": {
+    "server_url": {
+      "type": "string",
+      "title": "Finance server address",
+      "description": "Base address of your own finance MCP server, for example https://finance.example.com (no trailing slash).",
+      "required": true
+    },
+    "api_key": {
+      "type": "string",
+      "title": "Access key",
+      "description": "Your personal key from the server (shown once when it is made, in the site's settings). Each person and agent gets their own, so one can be removed alone.",
+      "sensitive": true,
+      "required": true
+    }
+  }
+}

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>דשבורד כספי</title>
+<style>
+  :root {
+    --bg: #0b0f1a; --card: #141a2a; --card2: #1b2338; --text: #eef2ff; --muted: #8b95b5;
+    --green: #34d399; --red: #fb7185; --blue: #60a5fa; --violet: #a78bfa; --amber: #fbbf24;
+    --radius: 22px;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f4f6fb; --card: #ffffff; --card2: #eef1f8; --text: #10162b; --muted: #5d6787; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 18px 60px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
+  h1 { font-size: 26px; margin: 0; letter-spacing: -0.02em; }
+  .fresh { color: var(--muted); font-size: 14px; }
+  .fresh b { color: var(--text); font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border-radius: var(--radius); padding: 20px; cursor: pointer; position: relative; overflow: hidden;
+          box-shadow: 0 10px 30px rgba(0,0,0,.18); transform: translateY(16px); opacity: 0;
+          animation: rise .7s cubic-bezier(.2,.8,.2,1) forwards; transition: transform .25s ease, box-shadow .25s ease; }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(0,0,0,.28); }
+  .card::before { content: ""; position: absolute; inset: -40% -20% auto auto; width: 220px; height: 220px; border-radius: 50%;
+                  background: radial-gradient(circle, var(--glow, rgba(96,165,250,.25)), transparent 70%); pointer-events: none; }
+  @keyframes rise { to { transform: translateY(0); opacity: 1; } }
+  .label { color: var(--muted); font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .big { font-size: 34px; font-weight: 750; letter-spacing: -0.03em; margin: 10px 0 4px; font-variant-numeric: tabular-nums; }
+  .sub { font-size: 14px; color: var(--muted); }
+  .pos { color: var(--green); } .neg { color: var(--red); }
+  .chev { transition: transform .3s ease; opacity: .6; }
+  .card.open .chev { transform: rotate(180deg); }
+  .detail { max-height: 0; overflow: hidden; transition: max-height .5s ease; }
+  .card.open .detail { max-height: 900px; }
+  .detail-inner { padding-top: 16px; border-top: 1px solid var(--card2); margin-top: 16px; }
+  .ring { width: 120px; height: 120px; }
+  .ring circle { fill: none; stroke-width: 12; stroke-linecap: round; }
+  .row { display: flex; align-items: center; gap: 14px; }
+  .bars { display: grid; gap: 10px; }
+  .bar-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 14px; }
+  .bar { grid-column: 1 / -1; height: 9px; background: var(--card2); border-radius: 9px; overflow: hidden; position: relative; }
+  .bar span { position: absolute; inset: 0 0 0 auto; width: 0; border-radius: 9px; transition: width 1.1s cubic-bezier(.2,.8,.2,1); }
+  .bar i { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--text); opacity: .55; }
+  .chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--card2); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  td, th { padding: 6px 4px; text-align: right; } th { color: var(--muted); font-weight: 500; }
+  svg text { fill: var(--muted); font-size: 11px; }
+  .path { stroke-dasharray: 2000; stroke-dashoffset: 2000; animation: draw 1.8s ease forwards .3s; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .na { color: var(--muted); font-size: 15px; margin-top: 14px; line-height: 1.5; }
+  footer { color: var(--muted); font-size: 12px; margin-top: 26px; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>הכסף שלנו</h1>
+    <div class="fresh" id="fresh"></div>
+  </header>
+  <section class="grid" id="grid"></section>
+  <footer>הסכומים מחושבים מהקבצים שהועלו. נתוני השקעות הם מידע, לא ייעוץ השקעות.</footer>
+</main>
+<script>
+const DATA = __DASHBOARD_JSON__;
+
+// Names of payees, categories and companies come from uploaded files: always as text, never as HTML.
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const ils = (agorot, digits = 0) =>
+  "₪" + (agorot / 100).toLocaleString("he-IL", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const ilsShekels = (v) => "₪" + Math.round(v).toLocaleString("he-IL");
+const pct = (p) => (p == null ? "—" : (p > 0 ? "+" : "") + p.toFixed(1) + "%");
+const fmtDate = (iso) => (iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "—");
+const monthName = (ym) => new Date(ym + "-01T00:00:00Z").toLocaleDateString("he-IL", { month: "long", timeZone: "UTC" });
+const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; };
+
+function countUp(node, to, format, ms = 1100) {
+  const start = performance.now();
+  const step = (now) => {
+    const k = Math.min(1, (now - start) / ms), e = 1 - Math.pow(1 - k, 3);
+    node.textContent = format(to * e);
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function card(id, glow, label, bodyHtml, detailHtml, delay) {
+  const c = el(`<article class="card" style="--glow:${glow};animation-delay:${delay}ms" id="${id}" tabindex="0" aria-expanded="false">
+    <div class="label"><span>${label}</span><span class="chev">▾</span></div>${bodyHtml}
+    <div class="detail"><div class="detail-inner">${detailHtml}</div></div></article>`);
+  const toggle = () => { c.classList.toggle("open"); c.setAttribute("aria-expanded", c.classList.contains("open")); };
+  c.addEventListener("click", toggle);
+  c.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+  document.getElementById("grid").appendChild(c);
+  return c;
+}
+
+document.getElementById("fresh").innerHTML =
+  `נתונים עד <b>${fmtDate(DATA.dataUpTo)}</b>` + (DATA.lastImportAt ? ` · עודכן ${fmtDate(DATA.lastImportAt.slice(0, 10))}` : "");
+
+// 1. Income vs expenses ---------------------------------------------------
+(() => {
+  const d = DATA.incomeVsExpenses, p = d.previous;
+  const ratio = d.income > 0 ? Math.min(1, d.expenses / d.income) : (d.expenses > 0 ? 1 : 0);
+  const C = 2 * Math.PI * 50;
+  const c = card("c1", "rgba(52,211,153,.28)", `הכנסות מול הוצאות · ${monthName(d.month)}`,
+    `<div class="row"><svg class="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" stroke="var(--card2)"/>
+       <circle id="ringFg" cx="60" cy="60" r="50" stroke="${ratio < .9 ? "var(--green)" : "var(--red)"}"
+         stroke-dasharray="${C}" stroke-dashoffset="${C}" transform="rotate(-90 60 60)" style="transition:stroke-dashoffset 1.4s cubic-bezier(.2,.8,.2,1)"/></svg>
+       <div><div class="big ${d.net >= 0 ? "pos" : "neg"}" id="net1">₪0</div>
+       <div class="sub">נשאר החודש · הוצאתם ${Math.round(ratio * 100)}% מההכנסות</div></div></div>`,
+    `<table><tr><th></th><th>${monthName(d.month)}</th><th>${monthName(p.month)}</th></tr>
+      <tr><td>הכנסות</td><td>${ils(d.income)}</td><td>${ils(p.income)}</td></tr>
+      <tr><td>הוצאות</td><td>${ils(d.expenses)}</td><td>${ils(p.expenses)}</td></tr>
+      <tr><td><b>נטו</b></td><td class="${d.net >= 0 ? "pos" : "neg"}"><b>${ils(d.net)}</b></td><td>${ils(p.net)}</td></tr></table>
+     <p class="sub">חיובי כרטיסי אשראי נספרים פעם אחת, לפי מה שירד מהבנק. קניית ניירות ערך, המרת מט"ח והעברות בין חשבונות לא נספרות כהוצאה.</p>`, 0);
+  countUp(c.querySelector("#net1"), d.net, (v) => ils(v));
+  requestAnimationFrame(() => setTimeout(() => { c.querySelector("#ringFg").style.strokeDashoffset = C * (1 - ratio); }, 120));
+})();
+
+// 2. Spending by category ------------------------------------------------
+(() => {
+  const d = DATA.expensesByCategory;
+  const max = Math.max(1, ...d.rows.map((r) => Math.max(r.current, r.previous)));
+  const change = d.totalPrevious > 0 ? ((d.totalCurrent - d.totalPrevious) / d.totalPrevious) * 100 : null;
+  const top = d.rows.slice(0, 3);
+  const colors = ["var(--blue)", "var(--violet)", "var(--amber)", "var(--green)", "var(--red)", "var(--muted)"];
+  const c = card("c2", "rgba(96,165,250,.28)", "הוצאות לפי קטגוריה",
+    `<div class="big" id="tot2">₪0</div>
+     <div class="sub">מתחילת החודש · <span class="${change == null ? "" : change > 0 ? "neg" : "pos"}">${pct(change)}</span> מול אותם ימים בחודש שעבר</div>
+     <div class="bars" style="margin-top:14px">${top.map((r, i) => `<div class="bar-row"><span>${esc(r.category)}</span><span>${ils(r.current)}</span>
+        <div class="bar"><span data-w="${(r.current / max) * 100}" style="background:${colors[i]}"></span></div></div>`).join("")}</div>`,
+    `<div class="bars">${d.rows.map((r, i) => `<div class="bar-row"><span>${esc(r.category)} <span class="chip ${r.change > 0 ? "neg" : "pos"}">${pct(r.changePct)}</span></span>
+        <span>${ils(r.current)} <span class="sub">/ ${ils(r.previous)}</span></span>
+        <div class="bar"><span data-w="${(r.current / max) * 100}" style="background:${colors[i % colors.length]}"></span><i style="right:${(r.previous / max) * 100}%"></i></div></div>`).join("")}</div>
+     <p class="sub">הקו הדק מסמן את אותם ימים בחודש שעבר (${fmtDate(d.previousRange[0])}–${fmtDate(d.previousRange[1])}).
+       ${d.uncategorizedShare > 0 ? `${d.uncategorizedShare.toFixed(1)}% מההוצאות עדיין בלי קטגוריה.` : ""}
+       ${d.cardDetailCoverage != null ? `קבצי האשראי מפרטים ${d.cardDetailCoverage.toFixed(0)}% מחיובי הכרטיסים בתקופה.` : ""}</p>`, 90);
+  countUp(c.querySelector("#tot2"), d.totalCurrent, (v) => ils(v));
+  setTimeout(() => c.querySelectorAll(".bar span[data-w]").forEach((s) => (s.style.width = s.dataset.w + "%")), 200);
+})();
+
+// 3. Net worth trend -----------------------------------------------------
+(() => {
+  const d = DATA.netWorth, pts = d.points;
+  const W = 300, H = 110, pad = 8;
+  const vals = pts.map((p) => p.total), lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
+  const xy = pts.map((p, i) => [pad + (i * (W - 2 * pad)) / Math.max(1, pts.length - 1), H - pad - ((p.total - lo) / span) * (H - 2 * pad)]);
+  const line = xy.map(([x, y], i) => (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1)).join(" ");
+  const area = line + ` L ${xy[xy.length - 1][0]} ${H} L ${xy[0][0]} ${H} Z`;
+  const prevEnd = pts.length > 1 ? pts[pts.length - 2] : null;
+  const delta = prevEnd ? d.current.total - prevEnd.total : null;
+  const c = card("c3", "rgba(167,139,250,.3)", "שווי נקי",
+    `<div class="big" id="nw">₪0</div>
+     <div class="sub">${delta == null ? "" : `<span class="${delta >= 0 ? "pos" : "neg"}">${delta >= 0 ? "+" : ""}${ils(delta)}</span> מאז סוף החודש הקודם`}</div>
+     <svg viewBox="0 0 ${W} ${H}" style="width:100%;margin-top:10px">
+       <defs><linearGradient id="g3" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--violet)" stop-opacity=".45"/><stop offset="1" stop-color="var(--violet)" stop-opacity="0"/></linearGradient></defs>
+       <path d="${area}" fill="url(#g3)" opacity="0" style="animation:rise .01s forwards 1.4s"/>
+       <path class="path" d="${line}" fill="none" stroke="var(--violet)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+     </svg>`,
+    `<table><tr><th>תאריך</th><th>מזומן</th><th>השקעות</th><th>סה"כ</th></tr>
+      ${pts.slice().reverse().map((p) => `<tr><td>${fmtDate(p.date)}</td><td>${ils(p.cash)}</td><td>${ils(p.investments)}</td><td><b>${ils(p.total)}</b></td></tr>`).join("")}</table>
+     ${d.investmentsIncluded ? "" : `<p class="sub">ההשקעות עוד לא נכללות בשווי.</p>`}`, 180);
+  countUp(c.querySelector("#nw"), d.current.total, (v) => ils(v));
+})();
+
+// 4. Investments vs last week ---------------------------------------------
+(() => {
+  const d = DATA.investments;
+  if (!d.available) {
+    card("c4", "rgba(251,191,36,.25)", "השקעות מול שבוע שעבר", `<div class="na">אין עדיין נתוני השקעות להצגה.<br><span class="sub">${esc(d.reason || "")}</span></div>`, `<p class="sub">אפשר להוסיף אחזקות דרך הכלי להוספת פעולות השקעה.</p>`, 270);
+    return;
+  }
+  const up = (d.gainWeek ?? 0) >= 0;
+  const c = card("c4", up ? "rgba(52,211,153,.28)" : "rgba(251,113,133,.28)", "השקעות מול שבוע שעבר",
+    `<div class="big" id="inv">₪0</div>
+     <div class="sub"><span class="${up ? "pos" : "neg"}">${up ? "▲" : "▼"} ${ilsShekels(Math.abs(d.gainWeek))} (${pct(d.gainWeekPct)})</span> השבוע</div>`,
+    `<table><tr><td>שווי היום (${fmtDate(d.asOf)})</td><td>${ilsShekels(d.valueNow)}</td></tr>
+      <tr><td>שווי לפני שבוע (${fmtDate(d.weekAgoDate)})</td><td>${ilsShekels(d.valueWeekAgo)}</td></tr>
+      <tr><td>רווח שוק בשבוע</td><td class="${up ? "pos" : "neg"}">${ilsShekels(d.gainWeek)}</td></tr></table>
+     <p class="sub">רווח השוק לא כולל כסף שהופקד או נמשך בשבוע. מידע בלבד, לא ייעוץ השקעות.</p>`, 270);
+  countUp(c.querySelector("#inv"), d.valueNow, ilsShekels);
+})();
+
+// 5. Insurance (only after an insurance-portfolio upload) ----------------
+(() => {
+  const d = DATA.insurance;
+  if (!d || !d.available) return;
+  const soon = d.endingSoon || [];
+  const c = card("c5", "rgba(251,191,36,.25)", "ביטוחים",
+    `<div class="big" id="ins">₪0</div>
+     <div class="sub">בחודש · ${d.coverages} כיסויים ב-${d.byCompany.length} חברות${soon.length ? ` · <span class="neg">${soon.length} מסתיימים בקרוב</span>` : ""}</div>`,
+    `<table>${d.byCompany.map((b) => `<tr><td>${esc(b.company)}</td><td>${b.coverages} כיסויים</td><td>${ils(b.monthly, 2)}</td></tr>`).join("")}</table>
+     ${soon.length ? `<p class="sub">מסתיימים בקרוב: ${soon.map((e) => `${esc(e.subBranch)} (${esc(e.company)}) ב-${fmtDate(e.periodEnd)}`).join(", ")}.</p>` : ""}
+     ${d.possibleOverlaps.length ? `<p class="sub">שווה לבדוק כפילות: ${d.possibleOverlaps.map((o) => esc(o.label)).join(", ")}. ${d.possibleOverlaps.some((o) => o.note.includes("משלים")) ? "חלק מהכיסויים בנויים להשלים את השב\"ן, אז לא בהכרח כפולים." : ""}</p>` : ""}
+     <p class="sub">לפי קובץ הר הביטוח מ-${fmtDate(d.asOf)}. סיכום בלבד, לא ייעוץ ביטוחי.</p>`, 360);
+  countUp(c.querySelector("#ins"), d.monthlyTotal, (v) => ils(v));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# The finance server on one machine. Its data folder is the finance-data volume: back it up.
+# Settings go in server/.env (copy server/.env.example); none is needed for a first start.
+services:
+  finance:
+    build: ./server
+    # This machine only. The server speaks plain http: to reach it from elsewhere, put an https proxy on
+    # this machine in front of it (docs/self-hosting.md) rather than opening the port.
+    ports: ["127.0.0.1:8080:8080"]
+    env_file:
+      - path: ./server/.env
+        required: false
+    volumes: ["finance-data:/data"]
+    restart: unless-stopped
+
+volumes:
+  finance-data:

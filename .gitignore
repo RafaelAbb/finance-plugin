@@ -1,0 +1,30 @@
+# Secrets and personal data never go in this repo
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+data/
+imports/
+uploads/
+backups/
+real-files/
+# Real exports: only the synthetic generator's output is ignored too (regenerate with npm run fixtures)
+server/test/fixtures/generated/
+
+# Build / deps
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/
+
+# Demo data made with npm run demo, and backup folders copied out as docs/self-hosting.md says
+demo-data/
+finance-backup*/

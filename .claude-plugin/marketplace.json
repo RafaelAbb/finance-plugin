@@ -1,0 +1,21 @@
+{
+  "name": "finance-plugin",
+  "description": "Marketplace for the finance plugin: Israeli bank and card imports, spending tracking, investments and shared reports on your own server.",
+  "owner": {
+    "name": "RafaelAbb"
+  },
+  "plugins": [
+    {
+      "name": "finance-plugin",
+      "source": "./",
+      "description": "Import Israeli bank and card exports, track spending, investments and insurance, keep shared finance reports on your own server.",
+      "category": "productivity",
+      "tags": [
+        "finance",
+        "budget",
+        "israel",
+        "household"
+      ]
+    }
+  ]
+}

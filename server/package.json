@@ -1,0 +1,39 @@
+{
+  "name": "finance-mcp-server",
+  "version": "0.4.0",
+  "description": "MCP server and web app for household finance: imports Israeli bank and card exports, tracks spending, investments and insurance, keeps reports. Its own SQLite storage, no other service needed.",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts",
+    "cli": "tsx src/cli.ts",
+    "test": "vitest run test/unit",
+    "test:e2e": "vitest run test/e2e",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "fixtures": "python3 test/fixtures/make_fixtures.py",
+    "demo": "tsx scripts/demo.ts",
+    "build:skill-reader": "node scripts/build-skill-reader.mjs"
+  },
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "better-auth": "^1.7.32",
+    "express": "^5.3.0",
+    "pdfjs-dist": "^6.5.438",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "esbuild": "~0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  }
+}

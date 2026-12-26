@@ -1,0 +1,22 @@
+name: Idea or new bank format
+description: Something the project could do, or a statement format it doesn't read yet
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **No real financial data here.** For a new statement format, list its column headers and the
+        file type (xlsx, CSV, PDF, HTML), or attach a small invented file in the same shape.
+  - type: textarea
+    id: what
+    attributes:
+      label: What you'd like, and why
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: This issue holds no real financial or personal data
+          required: true
